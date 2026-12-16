@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>来我家玩呀</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#203e35;font:15px system-ui}main{max-width:490px;margin:auto;padding:24px 16px}header,section,button,nav{display:flex;align-items:center;justify-content:space-between}button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;padding:10px;border-radius:14px}header{font-weight:650;font-size:14px}header button{background:white}article{background:#164d40;color:#fff9e7;padding:24px 18px;border-radius:25px;position:relative;overflow:hidden;margin:16px 0}h1{margin:8px 0;font-size:clamp(24px,7vw,32px)}article small{color:#ffe09e;letter-spacing:2px}article p{font-size:13px;margin:0}svg{position:absolute;width:36%;right:0;bottom:0}nav{background:#e6e8e1;padding:4px;border-radius:16px}nav button{flex:1;font-size:14px}.on{background:white;box-shadow:0 2px 5px #0001;font-weight:bold}section{margin:20px 4px 10px}section button{color:#216d58;font-size:14px}#rows{border-radius:22px;background:white;padding:4px 16px}#rows button{width:100%;text-align:left;padding:15px 0;border-radius:0;gap:10px}#rows button+button{border-top:1px solid #eff0ec}time{width:51px;font-weight:650;font-variant-numeric:tabular-nums}span{flex:1}small{display:block;font-size:12px;color:#73817b;margin-top:4px}i{border:1.5px solid #ccd7d1;border-radius:50%;width:24px;height:24px;text-align:center;font-style:normal}.done i{background:#25765b;color:white;border-color:transparent}.done span{opacity:.5;text-decoration:line-through}footer{text-align:center;font-size:13px;color:#73817b;padding:18px}dialog{border:0;border-radius:24px;color:inherit;width:min(90%,360px);padding:24px}dialog::backdrop{background:#14352d66}label{display:block;margin:18px 0}input{width:68px;padding:9px;font:inherit;border:1px solid #ccc;border-radius:10px}form button{background:#164d40;color:white;width:100%;justify-content:center}a{color:inherit}
+</style>
+<main><header>❄　十二月来访计划<button onclick="share()">分享日程 ↗</button></header>
+<article><small>12.24　·　平安夜</small><h1>来我家玩呀！</h1><p>我负责上班，你负责开心。</p>
+<svg viewBox="0 0 150 150"><g fill="#fff8dd"><circle cx="19" cy="35" r="2"/><circle cx="125" cy="15" r="3"/><circle cx="51" cy="12" r="2"/><path d="M0 150Q65 104 150 126V150"/></g><path fill="#79ac8b" d="M98 24L62 78H75L48 113H146L119 78H133Z"/><path fill="#ffd375" d="M98 10l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1"/><path fill="#fff4ce" d="M14 119L10 65 35 79Q49 76 60 80L84 65 80 117Q51 147 14 119"/><g fill="#243b34"><circle cx="31" cy="101" r="3"/><circle cx="63" cy="101" r="3"/><path d="M43 105h8l-4 5Z"/></g><path stroke="#ea5643" stroke-width="13" stroke-linecap="round" fill="none" d="M20 125Q47 134 75 123M63 128l9 18"/><circle cx="104" cy="65" r="6" fill="#ffd375"/><circle cx="119" cy="94" r="6" fill="#ed6550"/></svg></article>
+<nav><button onclick="show(0)">24 日晚 · 抵达</button><button onclick="show(1)">工作日 · 日程</button></nav>
+<section><b id=count></b><button id=edit onclick="box.showModal()">调整路程时间 ›</button></section><div id=rows></div><footer><button style="margin:auto" onclick="done[tab]=[];render()">重置本页打卡</button><div id=note>打卡记录仅保存在本机</div></footer></main>
+<dialog id=box><form><b>去公司要多久？</b><label>家 → 公司　<input required type=number min=1 max=80 id=noon> 分钟</label><label>下午 → 公司 <input required type=number min=1 max=240 id=night> 分钟</label><p>午餐按 11:50 到达，晚餐按 18:00 到达。请把步行和等车时间也算进去。</p><button>保存时间</button></form></dialog>
+<script>
+let tab=1,done=[[],[]],a=30,b=30;
+try{let data=JSON.parse(localStorage.visit24);if(data)[a,b,done]=data}catch{}
+function clock(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function show(n){tab=n;render()}
+function render(){
+let list=tab?[['09:30','我起床，你继续睡','我会在 09:40–09:50 出门上班'],['10:30','起床洗漱','收拾好，准备出门'],[clock(710-a),'出发来找我','路上约 '+a+' 分钟，11:50 到公司'],['12:00','一起吃午饭','到了给我发消息'],['午饭后','自由活动','逛街、喝咖啡，或者回家补觉'],[clock(1080-b),'回来找我','从你所在的地方出发，约 '+b+' 分钟'],['18:00','一起吃晚饭','公司附近见，挑家喜欢的店'],['饭后','你先自己回家','到家跟我说一声呀']]:[['晚上','到我家啦','快到的时候给我发消息'],['到家后','放好行李，拿好钥匙','明天可以睡到 10:30']];
+document.querySelectorAll('nav button').forEach((el,i)=>el.className=i===tab?'on':'');edit.style.visibility=tab?'visible':'hidden';
+count.textContent='已完成 '+done[tab].filter(Boolean).length+' / '+list.length;
+rows.innerHTML=list.map(([t,x,y],i)=>'<button aria-pressed="'+!!done[tab][i]+'" class="'+(done[tab][i]?'done':'')+'" onclick="toggleItem('+i+')"><time>'+t+'</time><span><b>'+x+'</b><small>'+y+'</small></span><i>'+(done[tab][i]?'✓':'')+'</i></button>').join('');
+noon.value=a;night.value=b;try{localStorage.visit24=JSON.stringify([a,b,done])}catch{}
+}
+function toggleItem(i){done[tab][i]=!done[tab][i];render()}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();a=+noon.value;b=+night.value;box.close();render()}
+async function share(){let url=location.origin+location.pathname+'?a='+a+'&b='+b;try{if(navigator.share)return await navigator.share({title:document.title,url});await navigator.clipboard.writeText(url);alert('日程链接已复制')}catch(e){if(e.name!=='AbortError')prompt('复制日程链接',url)}}
+let params=new URLSearchParams(location.search);if(+params.get('a')>=1&&+params.get('a')<=80&&+params.get('b')>=1&&+params.get('b')<=240){a=Math.round(+params.get('a'));b=Math.round(+params.get('b'));history.replaceState(null,'',location.pathname)}
+render()
+</script></html>
