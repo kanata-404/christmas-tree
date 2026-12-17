@@ -1,0 +1,124 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>小猫与空格键</title><style>body{margin:0;background:#f9f7f8;display:grid;place-items:center;height:100dvh}main{width:min(100vw,941px,calc(45.94dvh - 32px))}canvas{width:100%;display:block;cursor:pointer}footer{display:flex;align-items:center;gap:12px;margin:18px 5px}button{border:none;background:#f1e4e9;font:14px system-ui;padding:8px 14px;color:#704653;border-radius:22px;cursor:pointer}input{flex:1;min-width:0;accent-color:#bc748c}
+body{margin:0;height:100svh;background:#fafafa}main{width:min(100vw,941px,calc((100svh - 66px)*.45947))}.screen{position:relative}canvas{cursor:default}
+#space{position:absolute;left:33%;width:34%;top:85.8%;height:5.2%;border-radius:999px;background:transparent;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#space:disabled{cursor:default}#space:focus-visible{outline:2px solid #cf7699}#space:active:enabled{background:#ff9ec333}
+footer{margin:9px 0;gap:6px;justify-content:center}footer button{padding:7px 10px;font-size:13px;white-space:nowrap}#hint{font:13px system-ui;color:#755967;text-align:center;flex:1}button:disabled{opacity:.5}
+
+#field,#chat{position:absolute;padding:0;background:transparent;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#field{left:11.8%;width:65.5%;top:90.4%;height:5.4%}
+#chat{left:0;width:100%;top:11.24%;height:40.1%;cursor:default}
+#field:focus-visible,#chat:focus-visible{outline:2px solid #68b794}
+.screen button:disabled{display:none}
+</style><main><div class=screen><canvas width=941 height=2048></canvas><button id=field disabled aria-label="点击输入框弹起键盘"></button><button id=chat disabled aria-label="收起键盘"></button><button id=space disabled aria-label="召回小猫"></button></div><footer><button id=play>暂停</button><span id=hint aria-live=polite></span><button id=reset>重置</button></footer></main><script>
+const c=document.querySelector('canvas').getContext('2d'),a=document.createElement('canvas'),g=a.getContext('2d'),im=new Image,bg=new Image
+a.width=a.height=1254
+im.onload=()=>{g.drawImage(im,0,0);let z=g.getImageData(0,0,1254,622),p=z.data
+for(let j=0;j<p.length;j+=4){let r=p[j],b=p[j+2];p[j+3]=270-(p[j+1]-Math.max(r,b))*1.22;p[j+1]=Math.min(p[j+1],(r+b)/2+2)}g.putImageData(z,0,0);bg.onload=()=>{still.onload=rest;still.src="closed.webp"};bg.src="open.webp"}
+let start,t=0,active=false,mode='loading',elapsed=0,frame=0,pending=false
+const space=document.querySelector('#space'),hint=document.querySelector('#hint'),play=document.querySelector('#play'),reset=document.querySelector('#reset')
+const {min,max,sin,abs}=Math, s=(l,r)=>{let u=max(0,min(1,(t-l)/(r-l)));return u*u*(3-2*u)},rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)},draw=(box,x,y,w,h)=>c.drawImage(a,...box,x-w/2,y-h,w,h)
+
+const still=new Image,field=document.querySelector('#field'),chat=document.querySelector('#chat')
+const snapshot=document.createElement('canvas')
+snapshot.width=941;snapshot.height=2048
+function rest(){
+cancelAnimationFrame(frame);mode='idle';active=pending=false;elapsed=t=0
+c.resetTransform();c.drawImage(still,0,0);controls()
+}
+function keyboard(p,closing){
+c.resetTransform()
+if(p<=0){c.drawImage(still,0,0);return}
+const dy=Math.round(792*p),offset=792-dy
+c.drawImage(still,0,0,941,230,0,0,941,230)
+c.drawImage(still,0,230+dy,941,1614-dy,0,230,941,1614-dy)
+c.save();c.globalAlpha=Math.max(0,1-offset/8)
+c.drawImage(bg,0,230,941,822,0,230,941,822)
+c.restore()
+c.drawImage(closing?snapshot:bg,0,1052,941,996,0,1052+offset,941,996)
+}
+field.onclick=()=>{if(mode==='idle')begin('opening')}
+chat.onclick=()=>{if(!chat.disabled){snapshot.getContext('2d').drawImage(c.canvas,0,0);begin('closing')}}
+function render(){
+const back=mode==='back',u=elapsed
+const smooth=(a,b)=>{let p=min(1,max(0,(u-a)/(b-a)));return p*p*(3-2*p)}
+if(back)t=u<1.62?3.69:u<2.26?3.69-(u-1.62)*.73/.64:u<2.55?2.95:u<2.91?2.52-(u-2.55):1.99
+if(mode==='home'){c.resetTransform();c.drawImage(bg,0,0);c.drawImage(still,0,0,941,230,0,0,941,230);return}
+
+c.resetTransform();c.drawImage(bg,0,0);c.drawImage(still,0,0,941,230,0,0,941,230);if(t>2.96){c.fillStyle='rgb(225,226,231)';c.fillRect(310,1758,330,116);rr(322.5,1768.5,296,83,33);c.strokeStyle='#d48099';c.lineWidth=3;c.stroke()}c.translate(470.5,1810);c.scale(.76,.76);c.translate(-621,-1148.5)
+let run=max(0,t-1.25),go=max(0,t-3.87),x=min(621,-115+237*min(1.25,t)+run*550)+min(go,.32)**2*500+max(0,go-.32)*320,lift=s(2.96,3.46)*191-15*s(3.46,3.68),sway=sin(go*13.6),hop=abs(sway)*13
+if(back){
+const remain=max(0,1.58-u),exit=max(0,u-2.91)
+x=621+(remain<.32?remain*remain*1930:(remain-.16)*1235*.999/2)+min(.24,exit)**2*1250+max(0,exit-.24)*600
+sway=-sin(remain*17.5)*min(1,remain*5);hop=abs(sway)*15
+lift=176*(1-smooth(1.7,2.26))+8*sin(Math.PI*smooth(1.58,1.84))
+run=exit
+}
+c.save();c.filter='blur(6px)';c.fillStyle='#0003';c.beginPath();c.ellipse(x,1140,86,10,0,0,7);c.fill();c.restore()
+if(t<2.05){let phase=back?run*4.3:min(t,1.25)*2.15+run*4.1;draw([[165,540,918,540][Math.floor(phase*4)%4],10,180,278],x,1150-abs(sin(phase*6.283))*17,198,306)}
+else if(t<2.54)draw([132,299,236,300],x,1150,250,318-15*s(2.33,2.54))
+else if(t<3.16)draw([505,340,230,252],x,1148-lift+(back?10*sin(Math.PI*smooth(2.26,2.54)):0),247,279-38*s(2.54,2.9))
+else{let h=317-76*(1-s(3.16,3.46))+9*s(3.46,3.68),cat=[890,300,226,300];c.save();c.translate(x,1148-hop);c.rotate(sway*.047)
+c.save();rr(-150,-400,300,329,0);c.clip();draw(cat,0,0,241,h);c.restore()
+for(let side of [-1,1]){c.save();rr(side<0?-150:0,-71,150,90,0);c.clip();let d=max(0,side*sway)*26;draw(cat,0,-d,241,h-d);c.restore()}c.restore()}
+c.save();c.translate(max(621,x),1148.5-lift-hop);c.rotate(.055*sin(Math.PI*s(2.96,3.52))+.041*sway)
+c.shadowColor='#0008';c.shadowBlur=9;c.shadowOffsetX=5;c.shadowOffsetY=7;if(t>2.96){rr(-149.5/.76,-43/.76,299/.76,86/.76,44);c.fillStyle='#aaa';c.fill();c.shadowColor='transparent';c.save();c.clip();c.drawImage(bg,321,1767,299,86,-149.5/.76,-43/.76,299/.76,86/.76);c.restore()}
+if(t>=3.16)for(let side of [-1,1]){c.save();c.translate(side*(30+16*s(3.04,3.35)),-45-20*(1-s(2.54,2.91)));c.shadowColor='#0004';c.shadowOffsetX=1;c.shadowOffsetY=3;c.shadowBlur=4;c.beginPath();c.arc(0,0,21,0,7);c.fillStyle='#faf7f6';c.fill();c.clip();draw([side<0?580:624,539,44,47],0,24,47,49);c.restore()}c.restore()
+if(back&&u>2.26&&u<2.65){
+const k=smooth(2.26,2.65)
+c.save();c.strokeStyle='rgba(222,120,158,'+(1-k)+')';c.lineWidth=4
+rr(424-k*18,1092-k*13,394+36*k,113+26*k,44+12*k);c.stroke();c.restore()
+}
+}
+
+function controls(){
+field.disabled=mode!=='idle'
+chat.disabled=!['out','away','back','home'].includes(mode)
+reset.disabled=mode==='loading'||mode==='idle'
+if(['loading','opening','idle','closing'].includes(mode)){
+space.disabled=play.disabled=true;play.textContent='播放'
+hint.textContent=({loading:'加载中…',idle:'点击底部输入框',opening:'键盘弹起中',closing:'收起键盘'})[mode]
+return
+}
+space.disabled=!(mode==='away'||mode==='home'||(mode==='out'&&elapsed>=3.6&&!pending))
+space.setAttribute('aria-label',mode==='home'?'再搬一次':'召回小猫，装回空格键')
+play.disabled=mode==='loading'||mode==='home'||mode==='away'
+play.textContent=active?'暂停':'播放'
+hint.textContent=mode==='away'?'点击描边，叫小猫回来':mode==='home'?'点击空格键再玩一次':mode==='back'?(elapsed<2.26?'小猫回来啦':'空格键已装好'):pending?'马上回来':elapsed>=3.6?'点击描边召回小猫':'小猫来啦'
+}
+function begin(next){
+cancelAnimationFrame(frame);mode=next;active=true;pending=false;elapsed=0;start=performance.now();t=0;tick(start)
+}
+function tick(now){
+if(!active)return
+elapsed=max(0,(now-start)/1000)
+if(mode==='opening'||mode==='closing'){
+const close=mode==='closing',p=min(1,elapsed/(close?.28:.38))
+if(close&&p>=1)return rest()
+if(!close&&elapsed>=.54)return begin('out')
+keyboard(close?1-p*p*(3-2*p):1-(1-p)**3.5,close)
+controls();frame=requestAnimationFrame(tick);return
+}
+if(mode==='out'){
+t=min(6.72,elapsed)
+if(elapsed>=6.72){if(pending)return begin('back');mode='away';active=false}
+}else if(mode==='back'&&elapsed>=4.32){mode='home';active=false}
+render();controls()
+if(active)frame=requestAnimationFrame(tick)
+}
+function toggle(){
+if(play.disabled)return
+active=!active;cancelAnimationFrame(frame)
+if(active){start=performance.now()-elapsed*1000;frame=requestAnimationFrame(tick)}
+controls()
+}
+space.onclick=()=>{
+if(space.disabled)return
+if(mode==='home')begin('out')
+else if(mode==='away')begin('back')
+else {pending=true;if(!active)toggle();controls()}
+}
+play.onclick=toggle
+reset.onclick=()=>{if(mode!=='loading')rest()}
+controls()
+im.src='kitten.webp'
+</script></html>
