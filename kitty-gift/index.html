@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小猫送来一份皮肤礼物</title>
 <style>
-*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#505059}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{width:100%;display:block}button{border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:transparent;font:inherit;color:inherit}section button{position:absolute;padding:0;border-radius:999px}button:disabled{display:none}button:focus-visible{outline:2px solid #4984fb}#field{left:11.8%;top:90.4%;width:65.5%;height:5.4%}#chat{left:0;top:11.23%;width:100%;height:40%;border-radius:0;cursor:default}#gift{left:38%;width:24%;top:73.3%;height:11%}#later,#claim{top:81.45%;width:27.6%;height:4.7%}#later{left:21%}#claim{left:51%}#later:active,#claim:active{background:#0002}footer{display:flex;align-items:center;justify-content:space-between;height:54px;padding:0 10px;gap:4px}#reset{color:#306ce1;padding:8px 10px;border-radius:14px;background:#e9effc}span{font-size:13px}
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#505059}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{width:100%;display:block}button{border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:transparent;font:inherit;color:inherit}section button{position:absolute;padding:0;border-radius:999px}button:disabled{display:none}button:focus-visible{outline:2px solid #4984fb}#field{left:11.8%;top:90.4%;width:65.5%;height:5.4%}#chat{left:0;top:11.23%;width:100%;height:40%;border-radius:0;cursor:default}#gift{left:44%;width:20%;top:72.3%;height:9.8%;border-radius:25%}#later,#claim{top:81.45%;width:27.6%;height:4.7%}#later{left:21%}#claim{left:51%}#later:active,#claim:active{background:#0002}footer{display:flex;align-items:center;justify-content:space-between;height:54px;padding:0 10px;gap:4px}#reset{color:#306ce1;padding:8px 10px;border-radius:14px;background:#e9effc}span{font-size:13px}
 </style>
 <main><section><canvas width="941" height="2048" aria-label="小猫送礼互动演示"></canvas>
 <button id="field" aria-label="点击输入框弹起键盘" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="gift" aria-label="打开礼物" disabled></button><button id="later" disabled> </button><button id="claim" aria-label="立即领取" disabled></button>
@@ -8,11 +8,11 @@
 <script>
 const $=id=>document.getElementById(id),c=document.querySelector('canvas').getContext('2d'),a=document.createElement('canvas'),g=a.getContext('2d'),snapshot=document.createElement('canvas')
 const {sin,cos,abs,min,max,PI}=Math,clamp=x=>max(0,min(1,x)),smooth=x=>(x=clamp(x),x*x*(3-2*x))
-let still,bg,im,card,toast,mode='loading',start,frame,ready=false
+let still,bg,im,card,toast,velvet,mode='loading',start,frame,ready=false
 snapshot.width=941;snapshot.height=2048
 const img=src=>new Promise((resolve,reject)=>{const pic=new Image;pic.onload=()=>resolve(pic);pic.onerror=reject;pic.src=src})
-Promise.all(['closed','open','kitten','card','toast'].map(n=>img(n+'.webp'))).then(pics=>{
-;[still,bg,im,card,toast]=pics
+Promise.all(['closed','open','kitten','card','toast','velvet'].map(n=>img(n+'.webp'))).then(pics=>{
+;[still,bg,im,card,toast,velvet]=pics
 a.width=1254;a.height=622;g.drawImage(im,0,0)
 let z=g.getImageData(0,0,1254,622),p=z.data
 for(let j=0;j<p.length;j+=4){let r=p[j],b=p[j+2];p[j+3]=270-(p[j+1]-Math.max(r,b))*1.22;p[j+1]=Math.min(p[j+1],(r+b)/2+2)}
@@ -31,26 +31,38 @@ c.drawImage(closing?snapshot:bg,0,1052,941,996,0,1052+offset,941,996)
 }
 function round(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
 function fill(x,y,w,h,r,color){round(x,y,w,h,r);c.fillStyle=color;c.fill()}
-function grad(y,end,...colors){let v=c.createLinearGradient(0,y,0,end);colors.forEach((s,i)=>v.addColorStop(i/(colors.length-1),s));return v}
-function parcel(t,waiting){
-c.save()
-if(waiting){let u=sin(t*3.6);c.translate(0,-4*u);c.rotate(.04*sin(5*t));c.scale(1+.025*u,1+.025*u)}
-c.shadowColor='#5c173954';c.shadowBlur=12;c.shadowOffsetY=7
-fill(-77,-38,154,104,15,grad(-38,66,'#bf2247','#ff5267','#ec244b'))
-c.shadowColor='transparent'
-fill(-14,-38,28,104,3,grad(-38,66,'#ea8721','#ffe99e','#fbb53e'))
-fill(-84,-58,168,35,10,grad(-58,-23,'#ffacb0','#ff5361','#ef2344'))
-fill(-15,-58,30,35,3,grad(-58,-23,'#fff6be','#ffbc48'))
-for(let side of [-1,1]){
-c.save();c.scale(side,1);c.lineWidth=12;c.lineJoin='round';c.strokeStyle=grad(-92,-52,'#fff4ac','#ffb52c','#e9800a');c.beginPath();c.moveTo(0,-58);c.bezierCurveTo(14,-103,57,-100,47,-76);c.bezierCurveTo(42,-64,23,-60,0,-58);c.stroke();c.restore()
-}
-fill(-14,-73,28,23,9,grad(-73,-50,'#fff0a2','#ffa124'))
-for(let side of [-1,1]){c.save();c.translate(side*62,-32);c.rotate(side*.3);c.shadowColor='#5d132654';c.shadowBlur=5;c.shadowOffsetY=4;fill(-19,-17,38,36,17,'#fff7f4');round(-19,-17,38,36,17);c.clip();c.drawImage(a,side<0?580:624,539,44,47,-21,-24,42,45);c.restore()}
-if(waiting)for(let i=0;i<4;i++){
-c.save();c.translate([108,-105,92,-99][i],[-64,-12,49,-86][i]);let r=10+8*sin(t*4+i*1.8);c.scale(r,r);c.beginPath();c.moveTo(0,-1.35);for(let k=0;k<4;k++){c.quadraticCurveTo(.1,-.1,1.35,0);c.rotate(PI/2)}c.fillStyle='#fff6ab';c.shadowColor='#ff9a13';c.shadowBlur=5;c.fill();c.restore()}
-c.restore()
+function delivery(x,t,run){
+ const phase=t*17,step=sin(phase)*run,bounce=abs(step)*12
+ c.save();c.translate(x,1751)
+ c.save();c.filter='blur(6px)';c.fillStyle='#35263735';c.beginPath();c.ellipse(-27,-3,85-bounce,9,0,0,PI*2);c.fill();c.restore()
+ c.translate(0,-bounce);c.rotate(step*.046);c.scale(.64,.64);c.translate(-242,-596)
+ if(run>0){
+  // Two hind legs pivot independently below the gift.
+  for(let side of [-1,1]){
+   c.save()
+   let px=side<0?145:221,py=462
+   c.translate(px,py);c.rotate(-side*(1-cos(phase))*.415*run);c.translate(-px,-py)
+   c.beginPath()
+   if(side<0){c.moveTo(0,453);c.lineTo(167,453);c.lineTo(169,505);c.lineTo(158,605);c.lineTo(0,605)}
+   else{c.moveTo(167,453);c.lineTo(484,453);c.lineTo(484,605);c.lineTo(158,605);c.lineTo(169,505)}
+   c.closePath();c.clip();c.drawImage(velvet,0,0);c.restore()
+  }
+  c.drawImage(velvet,0,0,484,480,0,0,484,480)
+ }else{
+  const breath=mode==='wait'?sin(t*3.3):0
+  c.drawImage(velvet,0,-breath*5,484,607+breath*5)
+ }
+ if(mode==='wait'){
+  for(let [sx,sy,delay] of [[428,219,0],[422,402,2.4],[180,245,4]]){
+   c.save();c.translate(sx,sy);let r=12+10*sin(4*t+delay);c.scale(r,r);c.beginPath();c.moveTo(0,-1.35)
+   for(let k=0;k<4;k++){c.quadraticCurveTo(.1,-.1,1.35,0);c.rotate(PI/2)}
+   c.fillStyle='#fffbea';c.shadowColor='#edaa21';c.shadowBlur=6;c.fill();c.restore()
+  }
+ }
+ c.restore()
 }
 function cat(x,t,run,hasGift,walking=false){
+ if(hasGift)return delivery(x,t,run)
 let stride=sin(18*t)*run,hop=abs(stride)*17
 c.save();c.translate(x,1739)
 c.filter='blur(7px)';c.fillStyle='#30233240';c.beginPath();c.ellipse(0,-4,92-hop,11,0,0,PI*2);c.fill();c.filter='none'
@@ -61,7 +73,7 @@ let h=315+3*sin(t*3.6)
 let draw=d=>c.drawImage(a,890,300,226,300,-118,-h,236,h-d)
 c.save();c.beginPath();c.rect(-138,-350,276,274);c.clip();draw(0);c.restore()
 for(let s of [-1,1]){c.save();c.beginPath();c.rect(s<0?-135:0,-76,135,80);c.clip();draw(max(0,s*stride)*27);c.restore()}
-if(hasGift){c.translate(0,-131);parcel(t,mode==='wait')}
+
 }
 c.restore()
 }
