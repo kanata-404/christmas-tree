@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小猫砸蛋糕 · 好友祝福</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;color:#53535c;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{display:block;width:100%}button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}section button{position:absolute;padding:0}button:disabled{display:none}button:focus-visible{outline:2px solid #4389ff}#field{left:11.7%;width:65.6%;top:90.4%;height:5.6%}#chat{left:0;top:11.24%;width:100%;height:40%}#keys{touch-action:none;cursor:grab;left:0;top:57.4%;height:42.6%;width:100%}footer{height:54px;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:0 9px;font-size:13px}#reset{padding:8px 12px;color:#306ce1;background:#e9effc;border-radius:16px;white-space:nowrap}
+</style>
+<main><section><canvas width="941" height="2048" aria-label="小猫砸蛋糕"></canvas>
+<button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="keys" aria-label="擦开奶油" disabled></button></section>
+<footer><span id="hint" role="status">加载中…</span><button id="reset">重播</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),snapshot=document.createElement('canvas')
+snapshot.width=941;snapshot.height=2048
+let still,bg,atlas,mode='load',start,raf,text='',last='',exitX=0,exitPose=0,pressed=-1,pressTime=0
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(x=clamp(x),x*x*(3-2*x)),{sin,cos,abs,PI,min,max}=Math
+Promise.all(['closed','open','cake'].map(n=>new Promise((ok,bad)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=bad;i.src=n+'.webp'}))).then(p=>{[still,bg,atlas]=p;set('idle')}).catch(()=>$('hint').textContent='加载失败，请刷新重试')
+function keyboard(p,closing){
+c.resetTransform()
+if(p<=0){c.drawImage(still,0,0);return}
+const dy=Math.round(792*p),offset=792-dy
+c.drawImage(still,0,0,941,230,0,0,941,230)
+c.drawImage(still,0,230+dy,941,1614-dy,0,230,941,1614-dy)
+c.save();c.globalAlpha=Math.max(0,1-offset/8)
+c.drawImage(bg,0,230,941,822,0,230,941,822)
+c.restore()
+c.drawImage(closing?snapshot:bg,0,1052,941,996,0,1052+offset,941,996)
+}
+const sprites=[[9,0,391,399],[430,0,391,399],[863,0,391,399],[32,401,381,390],[436,444,380,300],[835,455,419,305],[5,794,390,450],[426,794,390,450],[827,811,427,408]]
+const layer=document.createElement('canvas');layer.width=941;layer.height=874
+const d=layer.getContext('2d'),keys=$('keys')
+let pointer=null,prev,cleared=new Set()
+function sprite(n,x,y,w,a=0,g=c){
+ const [l,t,b,h]=sprites[n],s=atlas.width/1254,H=w*h/b
+ g.save();g.translate(x,y);g.rotate(a);g.drawImage(atlas,l*s,t*s,b*s,h*s,-w/2,-H/2,w,H);g.restore()
+}
+function clip(){c.beginPath();c.roundRect(0,1174,941,874,[68,68,120,120]);c.clip()}
+function frosting(){
+ d.clearRect(0,0,941,874)
+ for(const [x,y,w,a] of [[105,89,657,.5],[835,108,712,-1],[60,729,750,-2],[887,759,695,2],[465,440,1070,-.16]])sprite(8,x,y,w,a,d)
+}
+function label(t,y,size,color,weight=500){
+ c.fillStyle=color;c.font=weight+' '+size+'px "PingFang SC",sans-serif';c.textAlign='center';c.fillText(t,470,y)
+}
+function card(t){
+ c.fillStyle='#411a313d';c.fillRect(0,1174,941,874)
+ sprite(t%3.6>2.76?7:6,470,1413,275)
+ c.save();c.shadowColor='#4b11243d';c.shadowBlur=40;c.shadowOffsetY=14
+ c.beginPath();c.roundRect(119,1502,703,353,50);c.fillStyle='#fffaf7';c.fill();c.restore()
+ c.beginPath();c.roundRect(135,1518,671,321,39);c.strokeStyle='#ffc4cf';c.lineWidth=3;c.setLineDash([10,9]);c.stroke();c.setLineDash([])
+ label('明日川 送来一份祝福',1590,34,'#9c5a65')
+ label('生日快乐！',1692,76,'#dc4262',700)
+ label('愿你每一天，都有甜甜的小惊喜',1779,38,'#643d44')
+ for(let i=0;i<50;i++){
+ let x=(i*379+sin(t*3+i)*24+941)%941,y=1174+(i*131+t*(98+i%7*14))%874
+ if(x>100&&x<840&&y>1280&&y<1870)continue
+ c.save();c.translate(x,y);c.rotate(i+t*2);c.fillStyle=['#ffe192','#ff8ba2','#fff','#a1e0e2'][i%4];c.fillRect(-5,-12,10,24);c.restore()
+ }
+}
+function set(m){
+ cancelAnimationFrame(raf);mode=m;start=performance.now();pointer=null
+ $('field').disabled=m!=='idle';$('chat').disabled=!['wipe','done'].includes(m);keys.disabled=m!=='wipe'
+ $('hint').textContent=({idle:'点底部输入框开始',open:'小猫来送蛋糕啦',wipe:'在键盘上滑动，擦开奶油',reveal:'收到好友祝福',done:'明日川祝你生日快乐！',close:'收起键盘'})[m]
+ if(m==='open'){frosting();cleared.clear()}
+ paint(start)
+}
+function paint(now){
+ const t=(now-start)/1000
+ if(mode==='idle'){keyboard(0);return}
+ if(mode==='close'){if(t>.32)return set('idle');keyboard(1-ease(t/.32),true)}
+ else if(mode==='open'){
+ keyboard(1-(1-clamp(t/.39))**3)
+ const u=t-.44
+ if(u>=0){
+ c.save();clip()
+ let p=clamp(u/1.42),q=clamp((u-1.42)/.68),r=clamp((u-2.1)/.38)
+ let x=-149+478*p+186*(1-(1-q)**2),lift=24*abs(sin(p*PI*7))
+ c.save();c.translate(x,1831);c.scale(1,.14);c.beginPath();c.arc(0,0,125,0,PI*2);c.fillStyle='#50263740';c.fill();c.restore()
+ if(p<1)sprite([0,1,2,1][Math.floor(p*14)%4],x,1683-lift,298,.04*sin(p*PI*7))
+ else{
+ if(q<.62)sprite(3,x,1683+q*54,304,-.37*q)
+ else sprite(5,x,1714-26*abs(sin((q-.62)*PI/.38)),338)
+ if(!r)sprite(4,405+260*q-195*q*q,1681-325*4*q*(1-q)-75*q,137+396*q**3,-q*.48)
+ else{
+ let z=1-(1-r)**4
+ c.translate(470,1611);c.scale(.24+.76*z,.24+.76*z);c.drawImage(layer,-470,-437)
+ for(let i=0;i<19;i++){let a=i*2.4,l=(315+145*(i%4)/3)*z;c.beginPath();c.arc(l*cos(a),l*sin(a),10+i%6*4,0,PI*2);c.fillStyle=i%3?'#fff9ef':'#ffcfdb';c.fill()}
+ }
+ }
+ c.restore()
+ if(r===1)return set('wipe')
+ }
+ }else{
+ c.drawImage(bg,0,0);c.save();clip();card(t)
+ if(mode!=='done'){
+ c.globalAlpha=mode==='wipe'?1:1-ease(t/.55);c.drawImage(layer,0,1174+85*(1-c.globalAlpha))
+ }
+ c.restore()
+ if(mode==='reveal'&&t>.55)return set('done')
+ if(mode==='wipe')return
+ }
+ raf=requestAnimationFrame(paint)
+}
+function wipe(e){
+ if(mode!=='wipe'||pointer!==e.pointerId)return
+ const b=keys.getBoundingClientRect(),x=(e.clientX-b.left)*941/b.width,y=(e.clientY-b.top)*874/b.height
+ const [a,h]=prev||[x,y],n=Math.ceil(Math.hypot(x-a,y-h)/30)||1
+ d.save();d.globalCompositeOperation='destination-out';d.lineWidth=188;d.lineCap='round';d.beginPath();d.moveTo(a,h);d.lineTo(x+.01,y);d.stroke();d.restore()
+ for(let j=0;j<=n;j++){
+ let X=a+(x-a)*j/n,Y=h+(y-h)*j/n
+ for(let i=0;i<24;i++)for(let k=0;k<22;k++)if((i*39+19-X)**2+(k*40+20-Y)**2<94**2)cleared.add(i*22+k)
+ }
+ prev=[x,y]
+ if(cleared.size>=157)return set('reveal')
+ paint(performance.now())
+}
+keys.onpointerdown=e=>{pointer=e.pointerId;keys.setPointerCapture(pointer);prev=null;wipe(e)}
+keys.onpointermove=wipe
+keys.onpointercancel=keys.onpointerup=()=>pointer=null
+keys.onclick=e=>{if(e.detail===0&&mode==='wipe')set('reveal')}
+$('field').onclick=()=>set('open')
+$('reset').onclick=()=>mode==='load'?location.reload():set('open')
+$('chat').onclick=()=>{snapshot.getContext('2d').drawImage(canvas,0,0);set('close')}
+</script></html>
