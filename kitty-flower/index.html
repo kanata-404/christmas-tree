@@ -99,7 +99,7 @@ function cat(t,x,orange=false,sit=false){
  c.save();c.fillStyle='#49333c30';c.beginPath();c.ellipse(x,1753,148,20,0,0,2*PI);c.fill()
  c.translate(x,y);c.rotate(sit?0:.03*sin(f*PI));let i=sit?2:Math.floor(f)%2
  sprite(i+(orange?3:0),0,0,330)
- if(orange)sprite(choice+6,sit?8:134,-26,188,1.67)
+ if(orange)sprite(choice+6,sit?61:184,sit?-21:-23,159,1.70)
  c.restore()
 }
 function paint(now){
