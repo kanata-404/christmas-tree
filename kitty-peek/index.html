@@ -1,15 +1,15 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小猫躲猫猫</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>跟着打字的小猫</title>
 <style>
 *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;color:#53535c;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{display:block;width:100%}button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}section button{position:absolute;padding:0}button:disabled{display:none}button:focus-visible{outline:2px solid #4389ff}#field{left:11.7%;width:65.6%;top:90.4%;height:5.6%}#chat{left:0;top:11.24%;width:100%;height:40%}#keys{touch-action:none;width:22%;height:10%}footer{height:54px;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:0 9px;font-size:13px}#reset{padding:8px 12px;color:#306ce1;background:#e9effc;border-radius:16px;white-space:nowrap}
 
 section{container-type:inline-size}
 #draft{position:absolute;left:12.3%;top:52.45%;width:64%;height:3.95%;background:white;border:0;outline:0;border-radius:2cqw;padding:0 2cqw;color:#181818;caret-color:#07c160;font:4.6cqw -apple-system,"PingFang SC",sans-serif}
 #draft:disabled{display:none}#draft:placeholder-shown:not(:focus){background:transparent}
-#pad{inset:57.4% 0 0}footer{font-size:clamp(11px,3.5vw,13px)}
+#pad{touch-action:none;inset:57.4% 0 0}footer{font-size:clamp(11px,3.5vw,13px)}
 </style>
-<main><section><canvas width="941" height="2048" aria-label="小猫躲猫猫"></canvas>
-<button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="keys" aria-label="找到小猫" disabled></button><button id="pad" aria-label="键盘输入" disabled></button><input id="draft" placeholder=" " aria-label="输入消息" autocomplete="off" disabled></section>
-<footer><span id="hint" role="status">加载中…</span><button id="reset">重播</button></footer></main>
+<main><section><canvas width="941" height="2048" aria-label="跟着打字的小猫"></canvas>
+<button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="pad" aria-label="键盘输入" disabled></button><input id="draft" inputmode="none" placeholder=" " aria-label="输入消息" autocomplete="off" disabled></section>
+<footer><span id="hint" role="status">加载中…</span><button id="reset">重置</button></footer></main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),snapshot=document.createElement('canvas')
 snapshot.width=941;snapshot.height=2048
@@ -31,101 +31,96 @@ const draft=$('draft'),pad=$('pad')
 const boxes=[]
 for(let y of [1432,1557,1685])for(let x of [256,471,686])boxes.push([x,y,166,86])
 boxes.push([470,1810,299,86],[867,1432,103,86],[868,1557,103,86],[868,1746,103,210],[72,1557,102,330],[72,1810,102,86],[223,1810,102,86],[717,1810,102,86])
-const chars=['，','a','d','g','j','m','p','t','w',' ','del','clear','send','。','！','1','e']
-
-function resume(){
- if(!['idle','close','load','typing'].includes(mode))set('typing')
- if(mode==='typing'&&document.activeElement!==draft)draft.focus({preventScroll:true})
-}
-draft.onfocus=()=>{if(mode!=='typing')set('typing')}
-pad.onclick=e=>{
- if(mode!=='typing')return
- const r=canvas.getBoundingClientRect(),x=(e.clientX-r.x)*941/r.width,y=(e.clientY-r.y)*2048/r.height
- let i=boxes.findIndex(([a,b,w,h])=>abs(a-x)<=w/2+10&&abs(b-y)<=h/2+10)
- resume()
- if(i<0)return
- const k=chars[i],a=draft.selectionStart,b=draft.selectionEnd
- if(k==='clear')draft.value=''
- else if(k==='del')draft.setRangeText('',a===b?Math.max(0,a-1):a,b,'end')
- else if(k!=='send')draft.setRangeText(k,a,b,'end')
- const [cx,cy,w,h]=boxes[i]
- c.drawImage(bg,0,0);c.fillStyle='#b94b7429';c.beginPath();c.roundRect(cx-w/2,cy-h/2,w,h,30);c.fill()
- setTimeout(()=>{if(mode==='typing')c.drawImage(bg,0,0)},110)
-}
-document.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey||mode==='idle'||mode==='load'||mode==='close')return
- if(e.key==='Escape'){if(mode==='typing')$('chat').click();else resume();return}
- if(mode==='typing'||e.key==='Enter'||e.key===' '&&e.target.tagName==='BUTTON')return
- if(e.key.length===1||e.key==='Backspace'||e.key==='Process'){
- resume()
- if(e.key.length===1&&!e.isComposing){e.preventDefault();draft.setRangeText(e.key,draft.selectionStart,draft.selectionEnd,'end')}
- }
-})
-const cat=$('keys'),sources=[[85,50,475,537],[682,34,526,568],[80,667,497,551],[644,640,564,581]]
-let found=0,spot=1,pose=0,old=-1
-function next(){
- let options=[0,1,2,3,5,6,7,8,9].filter(n=>n!==old&&Math.abs(boxes[n][0]-boxes[spot][0])>130)
- old=spot;spot=options[Math.floor(Math.random()*options.length)]
- pose=(pose+1)%3;set('peek')
-}
+const sources=[[85,50,475,537],[682,34,526,568],[80,667,497,551],[644,640,564,581]]
+const groups=['，。？！','abc','def','ghi','jkl','mno','pqrs','tuv','wxyz',' ','','','','。？！','！','1','']
+let spot=-1,pose=0,turn=0,lastAt=-9999,lastEnd=-1,cycle=0,digits=false
 function set(m){
- cancelAnimationFrame(raf);mode=m;start=performance.now()
- if(m==='open'){found=0;spot=1;old=-1;pose=0}
- if(m==='wave'){spot=9;pose=3}
- $('field').disabled=m!=='idle';$('chat').disabled=['idle','close'].includes(m)
- draft.disabled=['idle','open','close'].includes(m);pad.disabled=m!=='typing'
- cat.disabled=true;cat.setAttribute('aria-label',m==='wave'?'和小猫击掌':'找到小猫')
- const [x,y]=boxes[spot]
- cat.style.left=(x/941*100-11)+'%';cat.style.top=((y-210)/2048*100)+'%'
- $('hint').textContent=({idle:'点底部输入框开始',open:'猜猜小猫藏在哪？',peek:'点探头的小猫  ·  '+found+' / 3',hit:'找到啦！  '+found+' / 3',wave:'找到 3 次啦，和小猫击掌吧',bye:'击掌成功！',typing:'可以继续打字了',close:'收起键盘'})[m]
+ cancelAnimationFrame(raf);mode=m;start=performance.now();spot=-1;lastEnd=-1
+ $('field').disabled=m!=='idle';$('chat').disabled=m!=='typing'
+ draft.disabled=pad.disabled=m!=='typing'
+ $('hint').textContent=({idle:'点底部输入框开始',open:'键盘弹起中',typing:'按哪个键，小猫就从哪里探头',close:'收起键盘'})[m]
+ if(m==='typing')draft.focus({preventScroll:true})
  paint(start)
 }
 function kitten(t){
- const [x,y]=boxes[spot],edge=y-43,win=pose===3
+ const [x,y,b,j]=boxes[spot],edge=y-j/2
+ if(t<.18){
+ c.save();c.fillStyle='#ef82a4';c.globalAlpha=.33*(1-ease(t/.18));c.beginPath();c.roundRect(x-b/2,edge,b,j,32);c.fill();c.restore()
+ }
  const [l,v,w,h]=sources[pose],s=atlas.width/1254
- let W=win?228:152,H=W*h/w
- let up=.23*ease(t/.24)+.77*ease((t-.46)/.33)
- if(mode==='peek')up*=1-ease((t-3.65)/.29)
- if(mode==='wave')up=ease(t/.45)
- const hit=mode==='hit'||mode==='bye'
- if(hit)up=1-ease((t-.38)/.29)
- let jump=hit?sin(PI*clamp(t/.38))*27:0
- let bottom=edge+22*up+(1-up)*H-jump+sin(4*t)*3*up
- c.save()
- c.beginPath();c.rect(0,1175,941,edge-1175+22*ease((up-.86)/.14));c.clip()
- c.translate(x,bottom);c.rotate(.036*sin(t*4)*up)
- c.shadowOffsetY=6;c.shadowBlur=9;c.shadowColor='#37182548'
+ const W=min(170,b+15),H=W*h/w
+ const up=(1-(1-clamp(t/.135))**3)*(1-ease((t-.78)/.23))
+ const bottom=edge+18*up+(1-up)*H-7*sin(PI*clamp(t/.24))
+ c.save();c.beginPath();c.rect(0,1175,941,edge-1175+20*ease((up-.8)/.2));c.clip()
+ c.translate(x,bottom);c.rotate(.05*sin(t*7)*up)
+ c.shadowOffsetY=5;c.shadowBlur=8;c.shadowColor='#37182545'
  c.drawImage(atlas,l*s,v*s,w*s,h*s,-W/2,-H,W,H);c.restore()
- if(hit){
- c.save();c.globalAlpha=1-ease((t-.21)/.41)
- for(let i=-1;i<=1;i++){
- c.save();c.translate(x+i*(W*.43+52*t),edge-H+22-85*t+abs(i)*31);c.rotate(i*.31)
- c.scale(.8+.55*ease(t/.16),.8+.55*ease(t/.16));c.fillStyle=i?'#ff9db7':'#fa628f'
- c.beginPath();c.moveTo(0,13);c.bezierCurveTo(-35,-9,-9,-25,0,-11);c.bezierCurveTo(9,-25,35,-9,0,13);c.fill();c.restore()
- }
- c.restore()
- }
- cat.disabled=hit||up<.19
 }
 function paint(now){
  const t=(now-start)/1000
  if(mode==='idle'){keyboard(0);return}
- if(mode==='typing'){c.drawImage(bg,0,0);return}
  if(mode==='close'){if(t>.3)return set('idle');keyboard(1-ease(t/.3),true)}
- else if(mode==='open'){
- keyboard(1-(1-clamp(t/.37))**3)
- if(t>.37)draft.disabled=false
- if(t>.64)return set('peek')
- }else{
- c.drawImage(bg,0,0);kitten(t)
- if(mode==='peek'&&t>4.12)return next()
- if(mode==='hit'&&t>.83)return found===3?set('wave'):next()
- if(mode==='bye'&&t>.72)return set('typing')
+ if(mode==='open'){if(t>.34)return set('typing');keyboard(1-(1-clamp(t/.34))**3)}
+ if(mode==='typing'){
+ c.drawImage(bg,0,0)
+ if(spot<0||t>=1.01)return
+ kitten(t)
  }
  raf=requestAnimationFrame(paint)
 }
-cat.onclick=()=>{if(cat.disabled)return;if(mode==='peek'){found++;set('hit')}else if(mode==='wave')set('bye')}
+function pop(i){
+ cancelAnimationFrame(raf);spot=i;pose=turn++%4;start=performance.now();paint(start)
+}
+function tap(i){
+ draft.focus({preventScroll:true})
+ let a=draft.selectionStart,b=draft.selectionEnd,now=performance.now()
+ const again=i===spot&&now-lastAt<620&&a===b&&a===lastEnd
+ lastEnd=-1
+ if(i===10){let prev=Array.from(draft.value.slice(0,a)).pop()||'';draft.setRangeText('',a===b?a-prev.length:a,b,'end')}
+ else if(i===11)draft.value=''
+ else if(i===15||i===16){digits=i===15;$('hint').textContent=digits?'数字模式 · 点 C/E 返回字母':'按哪个键，小猫就从哪里探头'}
+ else if(i!==12){
+ const group=digits&&i<9?String(i+1):groups[i]
+ const replace=again&&group.length>1
+ cycle=replace?(cycle+1)%group.length:0
+ draft.setRangeText(group[cycle],replace?a-1:a,b,'end')
+ lastEnd=draft.selectionEnd
+ }
+ lastAt=now;draft.scrollLeft=draft.scrollWidth;pop(i)
+}
+pad.onpointerdown=e=>{
+ if(e.button!==0||mode!=='typing')return
+ e.preventDefault()
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.x)*941/r.width,y=(e.clientY-r.y)*2048/r.height
+ const i=boxes.findIndex(([a,b,w,h])=>abs(a-x)<=w/2+13&&abs(b-y)<=h/2+15)
+ if(i>=0)tap(i)
+}
+function keyIndex(k){
+ if(!k)return -1
+ if(/^[1-9]$/.test(k))return Number(k)-1
+ if(/^[a-z]$/i.test(k))return groups.findIndex(g=>g.includes(k.toLowerCase()))
+ return ({' ':9,Backspace:10,Delete:10,Enter:12,'0':15})[k]??(k.length===1?13:-1)
+}
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||!['typing','open'].includes(mode))return
+ if(e.key==='Escape')return $('chat').click()
+ let k=e.key==='Process'&&/^Key[A-Z]$/.test(e.code)?e.code.slice(-1):e.key
+ const i=keyIndex(k);if(i<0)return
+ if(mode==='open')set('typing')
+ if(e.target!==draft&&!e.isComposing){
+ e.preventDefault();draft.focus({preventScroll:true})
+ if(k.length===1)draft.setRangeText(k,draft.selectionStart,draft.selectionEnd,'end')
+ else if(i===10)return tap(i)
+ }
+ lastEnd=-1;pop(i)
+})
+draft.oninput=e=>{
+ lastEnd=-1
+ if(spot>=0&&performance.now()-start<45)return
+ let i=e.inputType?.startsWith('delete')?10:keyIndex(e.data?.slice(-1))
+ if(i>=0)pop(i)
+}
 $('field').onclick=()=>set('open')
-$('reset').onclick=()=>mode==='load'?location.reload():set('open')
-$('chat').onclick=()=>{snapshot.getContext('2d').drawImage(canvas,0,0);set('close')}
+$('reset').onclick=()=>{if(mode==='load')return location.reload();draft.value='';digits=false;turn=0;set('open')}
+$('chat').onclick=()=>{snapshot.getContext('2d').drawImage(bg,0,0);set('close')}
 </script></html>
