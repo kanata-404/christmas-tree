@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小猫送花</title>
 <style>
-*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;color:#53535c;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{display:block;width:100%}button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}section button{position:absolute;padding:0}button:disabled{display:none}button:focus-visible{outline:2px solid #4389ff}#field{left:11.7%;width:65.6%;top:90.4%;height:5.6%}#chat{left:0;top:11.24%;width:100%;height:40%}#keys{touch-action:none;width:22%;height:10%}footer{height:54px;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:0 5px;font-size:13px}#reset{padding:8px 12px;color:#933a56;background:#fce6eb;border-radius:16px;white-space:nowrap}
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;color:#53535c;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative;background:url(closed.webp) center/100% 100% no-repeat}canvas{display:block;width:100%}button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}section button{position:absolute;padding:0}button:disabled{display:none}button:focus-visible{outline:2px solid #4389ff}#field{left:11.7%;width:65.6%;top:90.4%;height:5.6%}#chat{left:0;top:11.24%;width:100%;height:40%}#keys{touch-action:none;width:22%;height:10%}footer{height:54px;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:0 5px;font-size:13px}#reset{padding:8px 12px;color:#933a56;background:#fce6eb;border-radius:16px;white-space:nowrap}
 
 section{container-type:inline-size}
 #draft{position:absolute;left:12.3%;top:52.45%;width:64%;height:3.95%;background:white;border:0;outline:0;border-radius:2cqw;padding:0 2cqw;color:#181818;caret-color:#07c160;font:4.6cqw -apple-system,"PingFang SC",sans-serif}
@@ -11,12 +11,12 @@ section{container-type:inline-size}
 <button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="pad" aria-label="键盘输入" disabled></button><input id="draft" inputmode="none" placeholder=" " aria-label="输入消息" autocomplete="off" disabled></section>
 <footer><span id="hint" role="status">加载中…</span><button id="reset">重播</button></footer></main>
 <script>
-const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),snapshot=document.createElement('canvas')
-snapshot.width=941;snapshot.height=2048
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
+let generation=0
 let still,bg,atlas,mode='load',start,raf
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(x=clamp(x),x*x*(3-2*x)),{sin,cos,abs,PI,min,max}=Math
 Promise.all(['closed','open','flower'].map(n=>new Promise((ok,bad)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=bad;i.src=n+'.webp'}))).then(p=>{[still,bg,atlas]=p;set('idle')}).catch(()=>$('hint').textContent='加载失败，请刷新重试')
-function keyboard(p,closing){
+function keyboard(p){
 c.resetTransform()
 if(p<=0){c.drawImage(still,0,0);return}
 const dy=Math.round(792*p),offset=792-dy
@@ -25,7 +25,7 @@ c.drawImage(still,0,230+dy,941,1614-dy,0,230,941,1614-dy)
 c.save();c.globalAlpha=Math.max(0,1-offset/8)
 c.drawImage(bg,0,230,941,822,0,230,941,822)
 c.restore()
-c.drawImage(closing?snapshot:bg,0,1052,941,996,0,1052+offset,941,996)
+c.drawImage(bg,0,1052,941,996,0,1052+offset,941,996)
 }
 const draft=$('draft'),pad=$('pad')
 const boxes=[]
@@ -42,7 +42,10 @@ function button(label,x,y,w,h,fn,style=''){
  b.onclick=fn;canvas.parentNode.append(b);active.push(b);return b
 }
 function set(m){
- cancelAnimationFrame(raf);mode=m;start=performance.now();lastEnd=-1;spot=-1
+ cancelAnimationFrame(raf);generation++;mode=m;
+ canvas.style.visibility=m==='idle'?'hidden':'visible'
+ if(c.reset)c.reset();else canvas.width=941
+ start=performance.now();lastEnd=-1;spot=-1
  active.forEach(b=>b.remove());active=[]
  $('field').disabled=m!=='idle';$('chat').disabled=['idle','close'].includes(m)
  draft.disabled=['idle','open','close'].includes(m);pad.disabled=draft.disabled
@@ -86,9 +89,9 @@ function cat(t,x,orange=false,sit=false){
 }
 function paint(now){
  let t=(now-start)/1000
- if(mode==='idle'){keyboard(0);return}
+ if(mode==='idle')return
  if(mode==='open'){if(t>.37)return set('walk');keyboard(1-(1-clamp(t/.37))**3)}
- else if(mode==='close'){if(t>.3)return set('idle');keyboard(1-ease(t/.3),true)}
+ else if(mode==='close'){if(t>.3)return set('idle');keyboard(1-ease(t/.3))}
  else{
  c.drawImage(bg,0,0)
  if(mode==='typing'){
@@ -96,10 +99,10 @@ function paint(now){
  if(spot<0||t>.15)return
  const [x,y,w,h]=boxes[spot];box(x-w/2,y-h/2,w,h,30,'#df618835')
  }else{
- c.save();c.beginPath();c.roundRect(0,1175,941,873,[65,65,120,120]);c.clip()
+ c.save()
  if(mode==='offer'){c.restore();return}
  let dim=mode==='walk'?ease(t/.6)*(1-ease((t-3.65)/.32)):1
- c.fillStyle='rgba(50,32,48,'+.21*dim+')';c.fillRect(0,1175,941,873)
+ c.fillStyle='rgba(50,32,48,'+.21*dim+')';c.beginPath();c.roundRect(0,1175,941,873,[65,65,120,120]);c.fill()
 
  if(mode==='walk'){
  if(t>=4){c.restore();count++;return set('offer')}
@@ -119,7 +122,7 @@ function paint(now){
  c.restore()
  }
  }
- raf=requestAnimationFrame(paint)
+ const token=generation;raf=requestAnimationFrame(now=>{if(token===generation)paint(now)})
 }
 function pop(i){cancelAnimationFrame(raf);spot=i;start=performance.now();paint(start)}
 draft.onfocus=()=>{if(mode!=='typing')set('typing')}
@@ -173,6 +176,6 @@ draft.oninput=e=>{
  if(i>=0)pop(i)
 }
 $('field').onclick=()=>count?set('typing'):set('open')
-$('reset').onclick=()=>{if(mode==='load')return location.reload();set(mode==='idle'?'open':'walk')}
-$('chat').onclick=()=>{snapshot.getContext('2d').drawImage(bg,0,0);set('close')}
+$('reset').onclick=()=>{if(mode==='load')return location.reload();if(['open','close'].includes(mode))return;set(mode==='idle'?'open':'walk')}
+$('chat').onclick=()=>{if(!['idle','load','close'].includes(mode))set('close')}
 </script></html>
