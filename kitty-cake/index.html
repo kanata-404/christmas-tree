@@ -33,7 +33,32 @@ function sprite(n,x,y,w,a=0,g=c){
 function clip(){c.beginPath();c.roundRect(0,1174,941,874,[68,68,120,120]);c.clip()}
 function frosting(){
  d.clearRect(0,0,941,874)
- for(const [x,y,w,a] of [[105,89,657,.5],[835,108,712,-1],[60,729,750,-2],[887,759,695,2],[465,440,1070,-.16]])sprite(8,x,y,w,a,d)
+ d.save()
+ d.beginPath();d.moveTo(-5,-5);d.lineTo(946,-5);d.lineTo(946,694)
+ d.bezierCurveTo(812,669,894,820,815,820)
+ d.bezierCurveTo(737,820,810,721,699,721)
+ d.bezierCurveTo(575,721,625,873,536,859)
+ d.bezierCurveTo(460,847,521,758,416,753)
+ d.bezierCurveTo(270,746,340,820,260,820)
+ d.bezierCurveTo(184,820,236,695,132,698)
+ d.bezierCurveTo(65,698,55,757,-5,754);d.closePath()
+ const milk=d.createLinearGradient(0,0,120,829)
+ milk.addColorStop(0,'#fffefb');milk.addColorStop(.68,'#fff9f1');milk.addColorStop(1,'#f5e7d9')
+ d.fillStyle=milk;d.shadowColor='#542e2440';d.shadowOffsetY=8;d.shadowBlur=16;d.fill()
+ d.shadowColor='transparent';d.clip()
+ function sweep(x,y,w,h,a){
+ d.save();d.translate(x,y);d.rotate(a)
+ const g=d.createLinearGradient(0,-h,0,h)
+ g.addColorStop(0,'#ffffff00');g.addColorStop(.48,'#fffefa00');g.addColorStop(.87,'#fffefa');g.addColorStop(1,'#ffffff')
+ d.fillStyle=g;d.shadowColor='#d7b99645';d.shadowOffsetY=12;d.shadowBlur=35
+ d.beginPath();d.ellipse(0,0,w,h,0,0,2*PI);d.fill();d.restore()
+ }
+ sweep(264,34,663,209,-.25);sweep(790,293,645,206,-.34)
+ d.lineCap='round';d.lineWidth=12;d.strokeStyle='#ffffffbd'
+ for(const [x,y] of [[815,783],[536,821],[260,780]]){
+ d.beginPath();d.moveTo(x-22,y-21);d.quadraticCurveTo(x-23,y+5,x-9,y+9);d.stroke()
+ }
+ d.restore()
 }
 function label(t,y,size,color,weight=500){
  c.fillStyle=color;c.font=weight+' '+size+'px "PingFang SC",sans-serif';c.textAlign='center';c.fillText(t,470,y)
@@ -80,7 +105,7 @@ function paint(now){
  else{
  let z=1-(1-r)**4
  c.translate(470,1611);c.scale(.24+.76*z,.24+.76*z);c.drawImage(layer,-470,-437)
- for(let i=0;i<19;i++){let a=i*2.4,l=(315+145*(i%4)/3)*z;c.beginPath();c.arc(l*cos(a),l*sin(a),10+i%6*4,0,PI*2);c.fillStyle=i%3?'#fff9ef':'#ffcfdb';c.fill()}
+ if(r<.8)for(let i=0;i<7;i++){let a=i*2.4,l=535*z;c.beginPath();c.arc(l*cos(a),l*sin(a),14+i%3*7,0,PI*2);c.fillStyle="#fffbf4";c.fill()}
  }
  }
  c.restore()
