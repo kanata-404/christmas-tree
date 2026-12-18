@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>今天的周报 · 小猫打盹</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;color:#53535c;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{display:block;width:100%}button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}section button{position:absolute;padding:0}button:disabled{display:none}button:focus-visible{outline:2px solid #4389ff}#field{left:11.7%;width:65.6%;top:90.4%;height:5.6%}#chat{left:0;top:11.24%;width:100%;height:40%}#keys{left:0;top:57.4%;height:42.6%;width:100%}footer{height:54px;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:0 9px;font-size:13px}#reset{padding:8px 12px;color:#306ce1;background:#e9effc;border-radius:16px;white-space:nowrap}
+</style>
+<main><section><canvas width="941" height="2048" aria-label="今天的周报输入演示"></canvas>
+<button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="keys" aria-label="继续输入" disabled></button></section>
+<footer><span id="hint" role="status">加载中…</span><button id="reset">重播</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),snapshot=document.createElement('canvas')
+snapshot.width=941;snapshot.height=2048
+let still,bg,atlas,mode='load',start,raf,text='',last='',exitX=0,exitPose=0,pressed=-1,pressTime=0
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(x=clamp(x),x*x*(3-2*x)),{sin,cos,abs,PI,min,max}=Math
+Promise.all(['closed','open','stretch'].map(n=>new Promise((ok,bad)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=bad;i.src=n+'.webp'}))).then(p=>{[still,bg,atlas]=p;set('idle')}).catch(()=>$('hint').textContent='加载失败，请刷新重试')
+function keyboard(p,closing){
+c.resetTransform()
+if(p<=0){c.drawImage(still,0,0);return}
+const dy=Math.round(792*p),offset=792-dy
+c.drawImage(still,0,0,941,230,0,0,941,230)
+c.drawImage(still,0,230+dy,941,1614-dy,0,230,941,1614-dy)
+c.save();c.globalAlpha=Math.max(0,1-offset/8)
+c.drawImage(bg,0,230,941,822,0,230,941,822)
+c.restore()
+c.drawImage(closing?snapshot:bg,0,1052,941,996,0,1052+offset,941,996)
+}
+const boxes=[]
+for(let y of [1432,1557,1685])for(let x of [256,471,686])boxes.push([x,y,166,86])
+boxes.push([470,1810,299,86],[867,1432,103,86],[868,1557,103,86],[868,1746,103,210],[72,1557,102,330],[72,1810,102,86],[223,1810,102,86],[717,1810,102,86])
+const chars=['，','a','d','g','j','m','p','t','w',' ','del','clear','send','。','！','1','e']
+const words=[['今','jin',[4,3,5]],['天','tian',[7,3,1,5]],['的','de',[2,2]],['周','zhou',[8,3,5,7]],['报','bao',[1,1,5]]]
+function set(next){
+ cancelAnimationFrame(raf);mode=next;start=performance.now()
+ if(mode==='idle'||mode==='open'){text='';pressed=-1;last=''}
+ $('field').disabled=mode!=='idle';$('chat').disabled=!['typing','pause','nap','exit'].includes(mode);$('keys').disabled=$('chat').disabled
+ statusText(({idle:'点底部输入框开始',open:'键盘弹起中',typing:'正在输入「今天的周报」',pause:'停止输入，等一等…',nap:'轻点任意按键，小猫会让开',exit:'继续输入，小猫让开啦',close:'收起键盘'})[mode]);paint(start)
+}
+function statusText(s){if($('hint').textContent!==s)$('hint').textContent=s}
+function box(x,y,w,h,r,color){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill()}
+function label(s,x,y,size,color){c.fillStyle=color;c.font=size+'px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif';c.textBaseline='middle';c.fillText(s,x,y)}
+function input(t){
+ box(127,1081,520,65,8,'white')
+ c.save();c.beginPath();c.rect(130,1076,514,70);c.clip();c.font='39px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif'
+ let w=c.measureText(text).width,x=min(138,630-w)
+ label(text,x,1115,39,'#131416')
+ if(mode==='typing'||t%1.06<.62)box(x+w+2,1088,5,50,2.5,'#13b46f')
+ c.restore()
+ if(pressed>=0&&performance.now()-pressTime<125){
+ let [x,y,w,h]=boxes[pressed];box(x-w/2,y-h/2,w,h,33,'#d2709552')
+ }
+}
+function typing(t){
+ let pos=0,done=''
+ for(let [word,py,keys] of words){
+ let part=t-pos,span=keys.length*.145
+ if(part<0)break
+ if(part<span+.13){
+ let i=min(keys.length-1,Math.floor(part/.145))
+ if(part<span&&part%0.145<.105){pressed=keys[i];pressTime=performance.now()}
+ box(20,1204,789,149,26,'#e1e2e7')
+ label(py.slice(0,i+1),47,1241,34,'#715767')
+ let list=({今:'今 金 进 近 尽',天:'天 填 田 甜 添',的:'的 得 德 地 底',周:'周 州 舟 粥 轴',报:'报 包 宝 保 抱'})[word].split(' ')
+ list.forEach((v,k)=>label(v,47+149*k,1311,45,k?'#393338':'#d45d8a'))
+ text=done;return
+ }
+ done+=word;pos+=span+.245
+ }
+ text=done
+}
+const endTime=words.reduce((s,w)=>s+w[2].length*.145+.245,0)-.115
+function sprite(id,x,y,scale=1,breathe=0,angle=0){
+ const row=id>>2,base=[240,246,237,228][row],cx=[202,194,192,194,188,191,190,190,192,192,192,192,183,183,183,183][id]
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale)
+ c.drawImage(atlas,(id%4)*384,row*256,384,256,-cx,-base-breathe,384,256+breathe);c.restore()
+}
+function shadow(x,y,w){c.save();c.filter='blur(8px)';c.beginPath();c.ellipse(x,y,w,10,0,0,2*PI);c.fillStyle='#33243839';c.fill();c.restore()}
+const actions=[[0,4],[.32,5],[.52,6],[.82,7],[1.79,6],[2.05,8],[2.47,9],[2.68,10],[3.33,11],[3.55,12],[4.05,13],[4.5,14],[5.11,15]]
+let catX=-200,pose=0
+function nap(t){
+ const y=1766
+ if(t<2.12){
+ let d=2.12-t,walk=min(1,d/.3)
+ catX=470.5-(d<.3?d*d/.6:d-.15)*339;pose=Math.floor(t*9.5)%4
+ shadow(catX,y+1,115);sprite(pose,catX,y-6*abs(sin(t*14.92))*walk,1,0,.016*sin(t*14.92));return
+ }
+ let u=t-2.12;catX=470.5
+ let k=actions.findLastIndex(a=>a[0]<=u),[at,id]=actions[k]
+ pose=id
+ let stretch=id===7?sin(clamp((u-.82)/.97)*PI):0
+ let breathing=id===15?4.5*sin((u-5.11)*2.7):0
+ shadow(catX,y+2,148)
+ sprite(id,catX+(id===5?-15:0),y,1+.035*stretch+(id===10?.04*sin(PI*clamp((u-at)/.65)):0),breathing)
+ if(id===15){
+ for(let j=0;j<2;j++){let f=((u-5.11)*.55+j*.5)%1;c.save();c.globalAlpha=sin(f*PI)*.85;label('Z',592+42*f+6*sin(f*PI*2),1600-92*f,24+14*f,'#846575');c.restore()}
+ }
+}
+function leave(t){
+ const dir=exitX<270?-1:1,delay=exitPose>=5?.14:0
+ if(t<delay){sprite(t<.065?12:4,exitX,1766);return}
+ const u=t-delay,x=exitX+dir*1120*(u<.12?u*u/.24:u-.06)
+ shadow(x,1766,108);c.save();c.translate(x,0);c.scale(dir,1);sprite(Math.floor(15*u)%4,0,1766-12*abs(sin(u*23.56)),1,0,.04);c.restore()
+}
+function paint(now){
+ const t=max(0,(now-start)/1000)
+ if(mode==='idle'){c.drawImage(still,0,0);return}
+ if(mode==='open'||mode==='close'){
+ let close=mode==='close',p=clamp(t/(close?.28:.38))
+ if(close&&p===1)return set('idle')
+ if(!close&&t>.54)return set('typing')
+ keyboard(close?1-ease(p):1-(1-p)**3.5,close)
+ }else{
+ keyboard(1,false)
+ if(mode==='typing'){typing(t);if(t>=endTime)return set('pause')}
+ if(mode==='pause'&&t>=3){catX=-200;pose=0;return set('nap')}
+ input(t)
+ if(mode==='nap')nap(t)
+ if(mode==='exit'){if(t>.87)return set('pause');leave(t)}
+ }
+ raf=requestAnimationFrame(paint)
+}
+function type(key,n){
+ if($('keys').disabled)return
+ pressed=n;pressTime=performance.now()
+ if(key==='del')text=text.slice(0,-1)
+ else if(key==='clear')text=''
+ else if(key!=='send')text+=key
+ if(mode==='nap'){exitX=catX;exitPose=pose;set('exit')}
+ else if(mode!=='exit')set('pause')
+}
+$('field').onclick=()=>set('open')
+$('keys').onclick=e=>{
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.x)*941/r.width,y=(e.clientY-r.y)*2048/r.height
+ let i=boxes.findIndex(([a,b,w,h])=>abs(a-x)<=w/2+10&&abs(b-y)<=h/2+10)
+ if(i<0)i=9
+ type(chars[i],i)
+}
+$('chat').onclick=()=>{snapshot.getContext('2d').drawImage(canvas,0,0);set('close')}
+$('reset').onclick=()=>mode==='load'?location.reload():set('open')
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||$('keys').disabled)return
+ if(e.key==='Escape')return $('chat').click()
+ if(e.key.length===1||e.key==='Backspace'){e.preventDefault();type(e.key==='Backspace'?'del':e.key,-1)}
+})
+</script></html>
