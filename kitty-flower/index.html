@@ -1,0 +1,201 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小猫送花</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;color:#53535c;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{display:block;width:100%}button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}section button{position:absolute;padding:0}button:disabled{display:none}button:focus-visible{outline:2px solid #4389ff}#field{left:11.7%;width:65.6%;top:90.4%;height:5.6%}#chat{left:0;top:11.24%;width:100%;height:40%}#keys{touch-action:none;width:22%;height:10%}footer{height:54px;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:0 5px;font-size:13px}#reset{padding:8px 12px;color:#933a56;background:#fce6eb;border-radius:16px;white-space:nowrap}
+
+section{container-type:inline-size}
+#draft{position:absolute;left:12.3%;top:52.45%;width:64%;height:3.95%;background:white;border:0;outline:0;border-radius:2cqw;padding:0 2cqw;color:#181818;caret-color:#07c160;font:4.6cqw -apple-system,"PingFang SC",sans-serif}
+#draft:disabled{display:none}#draft:placeholder-shown:not(:focus){background:transparent}
+#pad{touch-action:none;inset:57.4% 0 0}footer{font-size:clamp(11px,3.5vw,13px)}
+</style>
+<main><section><canvas width="941" height="2048" aria-label="小猫送花"></canvas>
+<button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="pad" aria-label="键盘输入" disabled></button><input id="draft" inputmode="none" placeholder=" " aria-label="输入消息" autocomplete="off" disabled></section>
+<footer><span id="hint" role="status">加载中…</span><button id="reset">再送一朵</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),snapshot=document.createElement('canvas')
+snapshot.width=941;snapshot.height=2048
+let still,bg,atlas,mode='load',start,raf
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(x=clamp(x),x*x*(3-2*x)),{sin,cos,abs,PI,min,max}=Math
+Promise.all(['closed','open','flower'].map(n=>new Promise((ok,bad)=>{let i=new Image;i.onload=()=>ok(i);i.onerror=bad;i.src=n+'.webp'}))).then(p=>{[still,bg,atlas]=p;set('idle')}).catch(()=>$('hint').textContent='加载失败，请刷新重试')
+function keyboard(p,closing){
+c.resetTransform()
+if(p<=0){c.drawImage(still,0,0);return}
+const dy=Math.round(792*p),offset=792-dy
+c.drawImage(still,0,0,941,230,0,0,941,230)
+c.drawImage(still,0,230+dy,941,1614-dy,0,230,941,1614-dy)
+c.save();c.globalAlpha=Math.max(0,1-offset/8)
+c.drawImage(bg,0,230,941,822,0,230,941,822)
+c.restore()
+c.drawImage(closing?snapshot:bg,0,1052,941,996,0,1052+offset,941,996)
+}
+const draft=$('draft'),pad=$('pad')
+const boxes=[]
+for(let y of [1432,1557,1685])for(let x of [256,471,686])boxes.push([x,y,166,86])
+boxes.push([470,1810,299,86],[867,1432,103,86],[868,1557,103,86],[868,1746,103,210],[72,1557,102,330],[72,1810,102,86],[223,1810,102,86],[717,1810,102,86])
+const groups=['，。？！','abc','def','ghi','jkl','mno','pqrs','tuv','wxyz',' ','','','','。？！','！','1','']
+let spot=-1,pose=0,turn=0,lastAt=-9999,lastEnd=-1,cycle=0,digits=false
+const src=[[2,3,431,375],[436,5,435,374],[884,2,347,379],[1,389,395,384],[417,392,419,382],[886,385,291,394],[90,791,235,456],[438,781,350,466],[895,786,307,458]]
+const names=['郁金香','向日葵','小雏菊'],notes=['路过花店，想起你啦','今天也辛苦啦','下次一起去看花吧','这朵也想送给你','见到你就很开心']
+const answers=['我们选了同一种花！','收到小太阳啦！','这朵小雏菊好可爱！']
+let count=0,choice=0,active=[]
+function button(label,x,y,w,h,fn,style=''){
+ let b=document.createElement('button')
+ b.textContent=label;b.style.cssText='left:'+x/9.41+'%;top:'+y/20.48+'%;width:'+w/9.41+'%;height:'+h/20.48+'%;font-weight:600;font-size:4cqw;border-radius:12cqw;color:white;background:#d94c72;box-shadow:0 1cqw 3cqw #77304726;'+style
+ b.onclick=fn;canvas.parentNode.append(b);active.push(b);return b
+}
+function set(m){
+ cancelAnimationFrame(raf);mode=m;start=performance.now();lastEnd=-1
+ active.forEach(b=>b.remove());active=[]
+ $('field').disabled=m!=='idle';$('chat').disabled=['idle','close'].includes(m)
+ draft.disabled=['idle','open','close'].includes(m);pad.disabled=m!=='typing'
+ $('hint').textContent=({idle:'点输入框，收好友的花',open:'明日川家的小猫来了',walk:'明日川家的小猫来了',offer:'点花朵收下 · 点输入框打字',plant:'花留在键盘上啦',choose:'选一朵，让小橘送回去',send:'小橘出发啦',answer:'好友已收到 · 模拟互动',typing:'点右下角的花束回赠',close:'收起键盘'})[m]
+ $('reset').textContent=m==='idle'?'开始':count>=5?'重新收集':'再送一朵'
+ if(m==='offer'){
+ const collect=()=>{count++;set('plant')}
+ button('收下这朵花',292,1785,357,110,collect)
+ button('',291,1395,393,384,collect,'background:transparent;box-shadow:none').setAttribute('aria-label','点击小猫收花')
+ }
+ if(m==='choose'){
+ names.forEach((n,i)=>button(n,130+i*235,1445,209,275,()=>{choice=i;set('send')},'background:transparent;box-shadow:none;color:#70454d;padding-top:18cqw;font-size:3.6cqw;border-radius:4cqw'))
+ button('先不送',345,1759,251,99,()=>set('typing'),'background:white;color:#7d565d;font-size:3.6cqw')
+ }
+ if(m==='answer')button('收好花束',312,1774,317,104,()=>set('typing'))
+ if(m==='typing'){
+ draft.focus({preventScroll:true})
+ if(count)button('',720,1860,185,178,()=>set('choose'),'background:transparent;box-shadow:none').setAttribute('aria-label','打开花束回赠')
+ else $('hint').textContent='可以继续打字了'
+ }
+ paint(start)
+}
+function sprite(i,x,y,H,a=0,flip=1){
+ let [l,v,w,h]=src[i],s=atlas.width/1254,W=H*w/h
+ c.save();c.translate(x,y);c.scale(flip,1);c.rotate(a)
+ c.drawImage(atlas,l*s,v*s,w*s,h*s,-W/2,-H/2,W,H);c.restore()
+}
+function bouquet(n){
+ if(!n)return
+ c.save();c.translate(811,2012)
+ for(let i=0;i<n;i++){
+ c.save();c.rotate([0,-.44,.44,-.23,.23][i%5])
+ sprite(6,0,-57,139-(i%3)*11);c.restore()
+ }
+ c.fillStyle='#eb7794'
+ for(let side of [-1,1]){c.beginPath();c.ellipse(15*side,-24,19,10,-side*.35,0,2*PI);c.fill()}
+ c.restore()
+}
+function box(x,y,w,h,r,color){
+ c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=color;c.fill()
+}
+function label(s,y,size,color){
+ c.textAlign='center';c.font='600 '+size+'px "PingFang SC",sans-serif';c.fillStyle=color;c.fillText(s,470,y)
+}
+function bubble(from,word){
+ c.save();c.shadowColor='#54243426';c.shadowBlur=28;c.shadowOffsetY=9
+ box(137,1216,667,178,52,'#fffdfc');c.restore()
+ c.fillStyle='#fffdfc';c.beginPath();c.moveTo(442,1392);c.lineTo(470,1419);c.lineTo(498,1392);c.fill()
+ label(from,1281,33,'#bd4969');label(word,1351,45,'#412f34')
+}
+function cat(t,x,orange=false,sit=false){
+ let f=t*6.5,bob=sit?4*sin(t*4):19*abs(sin(f*PI)),y=1594-bob
+ c.save();c.fillStyle='#49333c30';c.beginPath();c.ellipse(x,1753,148,20,0,0,2*PI);c.fill()
+ c.translate(x,y);c.rotate(sit?0:.03*sin(f*PI));let i=sit?2:Math.floor(f)%2
+ sprite(i+(orange?3:0),0,0,330)
+ if(orange)sprite(choice+6,sit?8:134,-26,188,1.67)
+ c.restore()
+}
+function paint(now){
+ let t=(now-start)/1000
+ if(mode==='idle'){keyboard(0);return}
+ if(mode==='open'){if(t>.37)return set('walk');keyboard(1-(1-clamp(t/.37))**3)}
+ else if(mode==='close'){if(t>.3)return set('idle');keyboard(1-ease(t/.3),true)}
+ else{
+ c.drawImage(bg,0,0)
+ if(mode==='typing'){
+ bouquet(count)
+ if(spot<0||t>.15)return
+ const [x,y,w,h]=boxes[spot];box(x-w/2,y-h/2,w,h,30,'#df618835')
+ }else{
+ c.save();c.beginPath();c.roundRect(0,1175,941,873,[65,65,120,120]);c.clip()
+ let dim=mode==='walk'?ease(t/.6):mode==='plant'?1-ease(t/.4):1
+ c.fillStyle='rgba(50,32,48,'+.21*dim+')';c.fillRect(0,1175,941,873)
+ bouquet(mode==='plant'?count-1:count)
+ if(mode==='walk'){
+ if(t>1.52){c.restore();return set('offer')}
+ cat(t,-210+680*(1-(1-t/1.52)**1.38))
+ }else if(mode==='offer'){
+ bubble('明日川送你一朵郁金香',notes[(count)%5]);cat(t,470,false,true)
+ }else if(mode==='plant'){
+ let p=ease(t/.78)
+ if(t>.82){c.restore();return set('choose')}
+ c.save();c.globalAlpha=1-ease(t/.23);cat(t,470,false,true);c.restore()
+ sprite(6,569+242*p,1577+378*p-174*sin(PI*p),180-41*p,1.7*(1-p))
+ }else if(mode==='choose'){
+ bubble('已收下 '+count+' 朵花','想回赠明日川哪一朵？')
+ for(let i=0;i<3;i++){box(130+235*i,1445,209,275,39,'#fffdfb');sprite(i+6,234+235*i,1543+4*sin(3*t+i),158)}
+ }else if(mode==='send'){
+ if(t>2.02){c.restore();return set('answer')}
+ bubble('送给明日川','小橘，帮我送朵'+names[choice]+'！')
+ cat(t,470+770*ease((t-.55)/1.47),true,t<.55)
+ }else if(mode==='answer'){
+ bubble('明日川回复了你',answers[choice])
+ sprite(5,470,1589+4*sin(t*4),317)
+ }
+ c.restore()
+ }
+ }
+ raf=requestAnimationFrame(paint)
+}
+function pop(i){cancelAnimationFrame(raf);spot=i;start=performance.now();paint(start)}
+draft.onfocus=()=>{if(mode!=='typing')set('typing')}
+function tap(i){
+ draft.focus({preventScroll:true})
+ let a=draft.selectionStart,b=draft.selectionEnd,now=performance.now()
+ const again=i===spot&&now-lastAt<620&&a===b&&a===lastEnd
+ lastEnd=-1
+ if(i===10){let prev=Array.from(draft.value.slice(0,a)).pop()||'';draft.setRangeText('',a===b?a-prev.length:a,b,'end')}
+ else if(i===11)draft.value=''
+ else if(i===15||i===16){digits=i===15;$('hint').textContent=digits?'数字模式 · 点 C/E 返回字母':'可以继续打字了'}
+ else if(i!==12){
+ const group=digits&&i<9?String(i+1):groups[i]
+ const replace=again&&group.length>1
+ cycle=replace?(cycle+1)%group.length:0
+ draft.setRangeText(group[cycle],replace?a-1:a,b,'end')
+ lastEnd=draft.selectionEnd
+ }
+ lastAt=now;draft.scrollLeft=draft.scrollWidth;pop(i)
+}
+pad.onpointerdown=e=>{
+ if(e.button!==0||mode!=='typing')return
+ e.preventDefault()
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.x)*941/r.width,y=(e.clientY-r.y)*2048/r.height
+ const i=boxes.findIndex(([a,b,w,h])=>abs(a-x)<=w/2+13&&abs(b-y)<=h/2+15)
+ if(i>=0)tap(i)
+}
+function keyIndex(k){
+ if(!k)return -1
+ if(/^[1-9]$/.test(k))return Number(k)-1
+ if(/^[a-z]$/i.test(k))return groups.findIndex(g=>g.includes(k.toLowerCase()))
+ return ({' ':9,Backspace:10,Delete:10,Enter:12,'0':15})[k]??(k.length===1?13:-1)
+}
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||['idle','close','load'].includes(mode))return
+ if(e.key==='Escape')return $('chat').click()
+ let k=e.key==='Process'&&/^Key[A-Z]$/.test(e.code)?e.code.slice(-1):e.key
+ const i=keyIndex(k);if(i<0)return
+ if(mode!=='typing')set('typing')
+ if(e.target!==draft&&!e.isComposing){
+ e.preventDefault();draft.focus({preventScroll:true})
+ if(k.length===1)draft.setRangeText(k,draft.selectionStart,draft.selectionEnd,'end')
+ else if(i===10)return tap(i)
+ }
+ lastEnd=-1;pop(i)
+})
+draft.oninput=e=>{
+ lastEnd=-1
+ if(spot>=0&&performance.now()-start<45)return
+ let i=e.inputType?.startsWith('delete')?10:keyIndex(e.data?.slice(-1))
+ if(i>=0)pop(i)
+}
+$('field').onclick=()=>count?set('typing'):set('open')
+$('reset').onclick=()=>{if(mode==='load')return location.reload();if(count>=5)count=0;set(mode==='idle'?'open':'walk')}
+$('chat').onclick=()=>{snapshot.getContext('2d').drawImage(bg,0,0);set('close')}
+</script></html>
