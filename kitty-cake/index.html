@@ -1,9 +1,14 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小猫砸蛋糕 · 好友祝福</title>
 <style>
 *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;background:#f7f7f8;color:#53535c;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{width:min(100vw,941px,calc(45.947dvh - 26px))}section{position:relative}canvas{display:block;width:100%}button{border:0;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}section button{position:absolute;padding:0}button:disabled{display:none}button:focus-visible{outline:2px solid #4389ff}#field{left:11.7%;width:65.6%;top:90.4%;height:5.6%}#chat{left:0;top:11.24%;width:100%;height:40%}#keys{touch-action:none;cursor:grab;left:0;top:57.4%;height:42.6%;width:100%}footer{height:54px;display:flex;align-items:center;gap:4px;justify-content:space-between;padding:0 9px;font-size:13px}#reset{padding:8px 12px;color:#306ce1;background:#e9effc;border-radius:16px;white-space:nowrap}
+
+section{container-type:inline-size}
+#draft{position:absolute;left:12.3%;top:52.45%;width:64%;height:3.95%;background:white;border:0;outline:0;border-radius:2cqw;padding:0 2cqw;color:#181818;caret-color:#07c160;font:4.6cqw -apple-system,"PingFang SC",sans-serif}
+#draft:disabled{display:none}#draft:placeholder-shown:not(:focus){background:transparent}
+#pad{inset:57.4% 0 0}footer{font-size:clamp(11px,3.5vw,13px)}
 </style>
 <main><section><canvas width="941" height="2048" aria-label="小猫砸蛋糕"></canvas>
-<button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="keys" aria-label="擦开奶油" disabled></button></section>
+<button id="field" aria-label="点击输入框" disabled></button><button id="chat" aria-label="收起键盘" disabled></button><button id="keys" aria-label="擦开奶油" disabled></button><button id="pad" aria-label="关闭祝福" disabled></button><input id="draft" placeholder=" " aria-label="输入消息" autocomplete="off" disabled></section>
 <footer><span id="hint" role="status">加载中…</span><button id="reset">重播</button></footer></main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),snapshot=document.createElement('canvas')
@@ -78,19 +83,59 @@ function card(t){
  c.save();c.translate(x,y);c.rotate(i+t*2);c.fillStyle=['#ffe192','#ff8ba2','#fff','#a1e0e2'][i%4];c.fillRect(-5,-12,10,24);c.restore()
  }
 }
+const draft=$('draft'),pad=$('pad')
+const boxes=[]
+for(let y of [1432,1557,1685])for(let x of [256,471,686])boxes.push([x,y,166,86])
+boxes.push([470,1810,299,86],[867,1432,103,86],[868,1557,103,86],[868,1746,103,210],[72,1557,102,330],[72,1810,102,86],[223,1810,102,86],[717,1810,102,86])
+const chars=['，','a','d','g','j','m','p','t','w',' ','del','clear','send','。','！','1','e']
+
+function resume(){
+ if(!['idle','close','load','typing'].includes(mode))set('typing')
+ if(mode==='typing'&&document.activeElement!==draft)draft.focus({preventScroll:true})
+}
+draft.onfocus=()=>{if(mode!=='typing')set('typing')}
+pad.onclick=e=>{
+ if(mode==='done')return resume()
+ if(mode!=='typing')return
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.x)*941/r.width,y=(e.clientY-r.y)*2048/r.height
+ let i=boxes.findIndex(([a,b,w,h])=>abs(a-x)<=w/2+10&&abs(b-y)<=h/2+10)
+ resume()
+ if(i<0)return
+ const k=chars[i],a=draft.selectionStart,b=draft.selectionEnd
+ if(k==='clear')draft.value=''
+ else if(k==='del')draft.setRangeText('',a===b?Math.max(0,a-1):a,b,'end')
+ else if(k!=='send')draft.setRangeText(k,a,b,'end')
+ const [cx,cy,w,h]=boxes[i]
+ c.drawImage(bg,0,0);c.fillStyle='#b94b7429';c.beginPath();c.roundRect(cx-w/2,cy-h/2,w,h,30);c.fill()
+ setTimeout(()=>{if(mode==='typing')c.drawImage(bg,0,0)},110)
+}
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||mode==='idle'||mode==='load'||mode==='close')return
+ if(e.key==='Escape'){if(mode==='typing')$('chat').click();else resume();return}
+ if(mode==='typing'||e.key==='Enter'||e.key===' '&&e.target.tagName==='BUTTON')return
+ if(e.key.length===1||e.key==='Backspace'||e.key==='Process'){
+ resume()
+ if(e.key.length===1&&!e.isComposing){e.preventDefault();draft.setRangeText(e.key,draft.selectionStart,draft.selectionEnd,'end')}
+ }
+})
 function set(m){
  cancelAnimationFrame(raf);mode=m;start=performance.now();pointer=null
- $('field').disabled=m!=='idle';$('chat').disabled=!['wipe','done'].includes(m);keys.disabled=m!=='wipe'
- $('hint').textContent=({idle:'点底部输入框开始',open:'小猫来送蛋糕啦',wipe:'在键盘上滑动，擦开奶油',reveal:'收到好友祝福',done:'明日川祝你生日快乐！',close:'收起键盘'})[m]
+ $('field').disabled=m!=='idle';$('chat').disabled=!['open','wipe','reveal','done','typing'].includes(m);keys.disabled=m!=='wipe'
+ draft.disabled=['idle','open','close'].includes(m)
+ pad.disabled=!['typing','done'].includes(m)
+ pad.setAttribute('aria-label',m==='done'?'关闭祝福':'键盘输入')
+ $('hint').textContent=({typing:'可以继续打字了',idle:'点底部输入框开始',open:'点输入框可跳过动画',wipe:'滑动擦奶油，点输入框打字',reveal:'收到好友祝福',done:'点祝福或输入框继续打字',close:'收起键盘'})[m]
  if(m==='open'){frosting();cleared.clear()}
  paint(start)
 }
 function paint(now){
  const t=(now-start)/1000
+ if(mode==='typing'){c.drawImage(bg,0,0);return}
  if(mode==='idle'){keyboard(0);return}
  if(mode==='close'){if(t>.32)return set('idle');keyboard(1-ease(t/.32),true)}
  else if(mode==='open'){
  keyboard(1-(1-clamp(t/.39))**3)
+ if(t>=.39)draft.disabled=false
  const u=t-.44
  if(u>=0){
  c.save();clip()
