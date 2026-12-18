@@ -48,12 +48,12 @@ function kitten(t){
  c.save();c.fillStyle='#ef82a4';c.globalAlpha=.33*(1-ease(t/.18));c.beginPath();c.roundRect(x-b/2,edge,b,j,32);c.fill();c.restore()
  }
  const [l,v,w,h]=sources[pose],s=atlas.width/1254
- const W=min(170,b+15),H=W*h/w
+ const W=0.7*min(170,b+15),H=W*h/w
  const up=(1-(1-clamp(t/.135))**3)*(1-ease((t-.78)/.23))
- const bottom=edge+18*up+(1-up)*H-7*sin(PI*clamp(t/.24))
- c.save();c.beginPath();c.rect(0,1175,941,edge-1175+20*ease((up-.8)/.2));c.clip()
+ const bottom=edge+12.6*up+(1-up)*H-4.9*sin(PI*clamp(t/.24))
+ c.save();c.beginPath();c.rect(0,1175,941,edge-1175+14*ease((up-.8)/.2));c.clip()
  c.translate(x,bottom);c.rotate(.05*sin(t*7)*up)
- c.shadowOffsetY=5;c.shadowBlur=8;c.shadowColor='#37182545'
+ c.shadowOffsetY=3.5;c.shadowBlur=5.6;c.shadowColor='#37182545'
  c.drawImage(atlas,l*s,v*s,w*s,h*s,-W/2,-H,W,H);c.restore()
 }
 function paint(now){
