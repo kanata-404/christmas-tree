@@ -7,8 +7,8 @@ const app=document.getElementById('app'),names=['皮肤','表情','字体','灵�
 function avatar(w){return '<div style="width:'+w+'px;height:'+w+'px;border-radius:50%;background:#e4e6ff;display:grid;place-items:center">'+icon(4)+'</div>'}
 function art(x,y,w,h,W){let s=W/w;return '<i style="width:'+W+'px;height:'+h*s+'px;background-size:'+1536*s+'px '+1024*s+'px;background-position:-'+x*s+'px -'+y*s+'px"></i>'}
 const toolPaths=[
-'<rect x="5" y="5" width="22" height="22" rx="3.5" fill="#8546f5"/><path d="M9 5v22" stroke="#a66bf9" stroke-width="2"/><path d="M12.5 20l4-9 4 9M14 17h5" stroke="white" stroke-width="1.7" fill="none"/>',
-'<path d="M13 9l13 3q2 .4 2 2v11q0 2-2 2H13" fill="#6b9cfb"/><path d="M4 9q0-1.5 2-2l11-3q2-.5 2 2v21H6q-2 0-2-2Z" fill="#407df7"/><path d="M8 14l6-1M8 20l6-1M22 19h3" stroke="white" stroke-width="1.5"/>',
+'<g fill="none" stroke="#101113" stroke-width="2"><rect x="5" y="5" width="22" height="22" rx="4"/><path d="M10 5v22M14 20l4.25-9 4.25 9M15.5 17h5.5"/></g>',
+'<path d="M4.5 24V10q0-2 2-2.6L17 4.5q2-.5 2 1.7V27H7.5q-3 0-3-3ZM19 10l6.5 1.8q2 .5 2 2.7V24q0 3-3 3H19M9 14l5.5-1.5M9 20l5.5-1.5M23 18h1" fill="none" stroke="#101113" stroke-width="2"/>',
 '<g fill="none" stroke="#101113" stroke-width="2"><path d="M5.5 22C5.5 12 10.5 5 16 5s10.5 7 10.5 17c0 6-6 6.5-7 1.8-.9-4.9-6.1-4.9-7 0C11.5 28.5 5.5 28 5.5 22Z"/><circle cx="16" cy="13.5" r="3.2"/></g>',
 '<path d="M5 12V9q0-4 4-4h4m6 0h4q4 0 4 4v3m0 8v3q0 4-4 4h-4m-6 0H9q-4 0-4-4v-3m4-4h14" stroke="#101113" stroke-width="2.1" fill="none"/>']
 const flat=[
@@ -40,7 +40,7 @@ let origin='drawer',page='drawer',cat=0,tab=0,detail=-1,used={},removed={},timer
 function go(n){origin=page;page=n<0?'all':'cat';cat=Math.max(0,n);tab=0;render()}
 function back(){if(detail>=0)detail=-1;else page=page==='drawer'?'home':page==='home'?'drawer':origin;render()}
 function notice(t){clearTimeout(timer);let e=document.querySelector('.toast');if(e)e.remove();app.insertAdjacentHTML('beforeend','<div class="toast">'+t+'</div>');timer=setTimeout(()=>document.querySelector('.toast')?.remove(),1600)}
-function drawer(){return '<div class="drawer"><div class="row profile">'+avatar(34)+'体验账号<small class="logout">退出登录</small></div><div class="grid" style="margin-top:29px">'+['扫一扫','分享主页','账号安全','隐私设置'].map((t,n)=>'<div>'+glyph(n)+t+'</div>').join('')+'</div><div class="row title">我的装扮'+btn('全部已购  ›','go(-1)','all')+'</div><div class="grid">'+names.map((t,n)=>btn(icon(n)+t,'go('+n+')')).join('')+'</div><div class="rule"></div><div class="title" style="margin-top:16px">我的工具</div><div class="grid">'+['词库','口袋资料','超会写','文字扫描'].map((t,n)=>'<div>'+icon(n+7)+t+'</div>').join('')+'</div><div style="height:18px"></div>'+['数据同步','输入统计','好礼中心','使用帮助'].map((t,n)=>'<div class="line">'+glyph(n+4)+t+'</div>').join('')+'</div>'}
+function drawer(){return '<div class="drawer"><div class="row profile">'+avatar(34)+'体验账号<small class="logout">退出登录</small></div><div class="grid" style="margin-top:29px">'+['扫一扫','分享主页','账号安全','隐私设置'].map((t,n)=>'<div>'+glyph(n)+t+'</div>').join('')+'</div><div class="row title">我的装扮'+btn('全部已购  ›','go(-1)','all')+'</div><div class="grid">'+names.map((t,n)=>btn(icon(n)+t,'go('+n+')')).join('')+'</div><div class="rule"></div><div class="title" style="margin-top:16px">我的工具</div><div class="grid">'+['词库','口袋资料','超会写','文字扫描'].map((t,n)=>'<div>'+icon(n+7)+t+'</div>').join('')+'</div><div style="height:18px"></div>'+[['好礼中心',6],['数据同步',4],['输入统计',5],['使用帮助',7]].map(([t,n])=>'<div class="line">'+glyph(n)+t+'</div>').join('')+'</div>'}
 const items=[['小小幸运日｜液态玻璃',1042,211,224,168],['草莓小兔兔',1279,211,222,168],['极简灰',1043,443,224,168],['小糊糊灵动宝宝',543,224,224,168]]
 function photo(n,w){return art(...items[n].slice(1),w)}
 function activate(n){used[cat]=n;render();notice('已启用')}
